@@ -96,6 +96,21 @@ The image is `ghcr.io/therealm-tech/gmail-smtp-gateway`, and the chart takes the
 helm install gmail-smtp-gateway oci://ghcr.io/therealm-tech/charts/gmail-smtp-gateway --version 0.1.0 --values values.yaml
 ```
 
+The [GitHub CLI](https://cli.github.com/) checks that this repository's CI built the image or the chart, and from which
+commit:
+
+```sh
+gh attestation verify oci://ghcr.io/therealm-tech/gmail-smtp-gateway:<version> --repo therealm-tech/gmail-smtp-gateway
+```
+
+```sh
+gh attestation verify oci://ghcr.io/therealm-tech/charts/gmail-smtp-gateway:<version> --repo therealm-tech/gmail-smtp-gateway
+```
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+Apache-2.0 — see [LICENSE](LICENSE).
