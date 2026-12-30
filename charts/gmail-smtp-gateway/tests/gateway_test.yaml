@@ -1,0 +1,74 @@
+suite: gateway
+values:
+  - ../values-lint.yaml
+templates:
+  - gateway/deployment.yaml
+  - gateway/network-policy.yaml
+  - gateway/secret/ca-certs.yaml
+  - gateway/secret/google.yaml
+tests:
+  - it: closes the server to everyone by default
+    template: gateway/network-policy.yaml
+    asserts:
+      - equal:
+          path: spec.ingress
+          value: []
+
+  - it: admits the listed peers only
+    template: gateway/network-policy.yaml
+    set:
+      gateway.networkPolicy.from:
+        - podSelector: {}
+    asserts:
+      - equal:
+          path: spec.ingress
+          value:
+            - from:
+                - podSelector: {}
+              ports:
+                - port: smtp
+                  protocol: TCP
+
+  - it: refuses to serve over plaintext unasked
+    template: gateway/deployment.yaml
+    set:
+      gateway.tls.secretName: ~
+    asserts:
+      - failedTemplate:
+          errorMessage: gateway.tls.secretName is required, unless gateway.tls.allowPlaintext is set
+
+  - it: requires a sender
+    template: gateway/deployment.yaml
+    set:
+      gateway.allowedSenders: []
+    asserts:
+      - failedTemplate:
+          errorMessage: gateway.allowedSenders is required
+
+  - it: generates no Secret when the credentials have theirs
+    template: gateway/secret/google.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: generates only the credential that has no Secret
+    template: gateway/secret/google.yaml
+    set:
+      gateway.google.refreshToken:
+        value: token
+        existingSecret:
+          name: ~
+    asserts:
+      - equal:
+          path: stringData
+          value:
+            refresh-token: token
+
+  - it: keeps no old revision when asked for 0
+    template: gateway/deployment.yaml
+    set:
+      gateway.revisionHistoryLimit: 0
+    asserts:
+      - equal:
+          path: spec.revisionHistoryLimit
+          value: 0

@@ -1,0 +1,148 @@
+# -- (string) Name of every object. Defaults to the release name, followed by the chart's when it is not part of it.
+fullnameOverride: ~
+
+# -- The SMTP server.
+gateway:
+  # -- (list) Addresses a message may have in its `From` header. Required. Gmail replaces any other than the account's address and its "Send mail as" aliases.
+  allowedSenders: []
+
+  google:
+    # -- (string) ID of the Google OAuth client, of type "Desktop app". Required.
+    clientId: ~
+    clientSecret:
+      # -- (string) Secret of the OAuth client, stored in a generated Secret. Ignored when `existingSecret.name` is set.
+      value: ~
+      existingSecret:
+        # -- (string) Name of a Secret you manage that holds the client secret.
+        name: ~
+        # -- Key of the client secret in that Secret.
+        key: client-secret
+    refreshToken:
+      # -- (string) Refresh token `gmail-smtp-gateway authorize` gives, stored in a generated Secret. Ignored when `existingSecret.name` is set.
+      value: ~
+      existingSecret:
+        # -- (string) Name of a Secret you manage that holds the refresh token. A new token is used without a restart.
+        name: ~
+        # -- Key of the refresh token in that Secret.
+        key: refresh-token
+
+  tls:
+    # -- (string) Name of the `kubernetes.io/tls` Secret for STARTTLS, which clients must then use. Required unless `allowPlaintext` is set. A renewed certificate is used without a restart.
+    secretName: ~
+    # -- Serve over plaintext when there is no `secretName`.
+    allowPlaintext: false
+
+  networkPolicy:
+    # -- Create a NetworkPolicy. The server has no login: without one, any pod of the cluster sends as you.
+    enabled: true
+    # -- (list) Peers allowed to connect, as in the `from` of a NetworkPolicy. Empty, nothing can.
+    from: []
+
+  # -- Largest message accepted, in bytes.
+  maxMessageSize: 5242880
+  # -- Connections served at once, each holding up to one message in memory. The next ones wait.
+  maxConnections: 16
+
+  log:
+    # -- `tracing` filter directive, such as `info` or `gmail_smtp_gateway=debug`.
+    filter: info
+    # -- Log format: `text` or `json`.
+    format: text
+
+  caCerts:
+    # -- (string) PEM bundle of certificate authorities to trust on top of the system's, stored in a generated Secret. Ignored when `existing.name` is set.
+    inline: ~
+    existing:
+      # -- Kind of the object that holds the bundle: `ConfigMap` or `Secret`.
+      kind: ConfigMap
+      # -- (string) Name of an object you manage that holds the bundle.
+      name: ~
+      # -- Key of the bundle in that object.
+      key: ca-certificates.crt
+
+  image:
+    # -- Image repository.
+    repository: ghcr.io/therealm-tech/gmail-smtp-gateway
+    # -- (string) Image tag. Defaults to the chart's `appVersion`.
+    tag: ~
+    # -- Image pull policy.
+    pullPolicy: IfNotPresent
+  # -- (list) Secrets to pull the image with.
+  imagePullSecrets: []
+
+  # -- Number of pods.
+  replicaCount: 1
+  # -- Number of old revisions kept for rollback. `0` keeps none.
+  revisionHistoryLimit: 3
+
+  service:
+    # -- Service type.
+    type: ClusterIP
+    # -- Port of the Service.
+    port: 587
+
+  serviceAccount:
+    # -- Create a ServiceAccount.
+    create: true
+    # -- (string) Name of the ServiceAccount. Defaults to the name of the other objects.
+    name: ~
+    # -- (object) Annotations of the ServiceAccount.
+    annotations: {}
+
+  resources:
+    requests:
+      # -- CPU the scheduler reserves. There is no limit: it would only throttle.
+      cpu: 10m
+      # -- Memory the scheduler reserves.
+      memory: 32Mi
+      # -- Ephemeral storage the scheduler reserves, for the logs.
+      ephemeral-storage: 16Mi
+    limits:
+      # -- Memory limit. Leave room for `maxConnections` times twice `maxMessageSize`.
+      memory: 256Mi
+      # -- Ephemeral storage limit.
+      ephemeral-storage: 64Mi
+
+  podSecurityContext:
+    # -- Refuse to start as root.
+    runAsNonRoot: true
+    # -- User of the process, the image's.
+    runAsUser: 65532
+    # -- Group of the process, the image's.
+    runAsGroup: 65532
+    # -- Group that can read the mounted Secrets.
+    fsGroup: 65532
+    seccompProfile:
+      # -- Seccomp profile.
+      type: RuntimeDefault
+  securityContext:
+    # -- Let the process gain privileges.
+    allowPrivilegeEscalation: false
+    # -- Mount the root filesystem read-only.
+    readOnlyRootFilesystem: true
+    capabilities:
+      # -- Linux capabilities to drop.
+      drop:
+        - ALL
+
+  # -- (object) Extra labels of the pods.
+  podLabels: {}
+  # -- (object) Annotations of the pods.
+  podAnnotations: {}
+  # -- (string) PriorityClass of the pods.
+  priorityClassName: ~
+  # -- (object) Node selector of the pods.
+  nodeSelector: {}
+  # -- (object) Affinity of the pods.
+  affinity: {}
+  # -- (list) Tolerations of the pods.
+  tolerations: []
+  # -- (list) Topology spread constraints of the pods.
+  topologySpreadConstraints: []
+
+  # -- (list) Extra environment variables of the container.
+  extraEnv: []
+  # -- (list) Extra volumes of the pods.
+  extraVolumes: []
+  # -- (list) Extra volume mounts of the container.
+  extraVolumeMounts: []

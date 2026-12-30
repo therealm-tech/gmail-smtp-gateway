@@ -1,0 +1,151 @@
+{{- $gateway := .Values.gateway -}}
+{{- $google := $gateway.google -}}
+{{- $caCerts := include "gateway.caCertsEnabled" . -}}
+{{- $annotations := deepCopy $gateway.podAnnotations -}}
+{{- range $name := list "google" "ca-certs" -}}
+{{- with include (printf "%s/gateway/secret/%s.yaml" $.Template.BasePath $name) $ | trim -}}
+{{- $_ := set $annotations (printf "checksum/%s" $name) (sha256sum .) -}}
+{{- end -}}
+{{- end -}}
+{{- if not (or $gateway.tls.secretName $gateway.tls.allowPlaintext) -}}
+{{- fail "gateway.tls.secretName is required, unless gateway.tls.allowPlaintext is set" -}}
+{{- end -}}
+{{- if not $gateway.allowedSenders -}}
+{{- fail "gateway.allowedSenders is required" -}}
+{{- end -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "gateway.fullname" . }}
+  labels:
+    {{- include "gateway.labels" . | nindent 4 }}
+spec:
+  replicas: {{ $gateway.replicaCount }}
+  revisionHistoryLimit: {{ $gateway.revisionHistoryLimit }}
+  selector:
+    matchLabels:
+      {{- include "gateway.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      {{- with $annotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "gateway.selectorLabels" . | nindent 8 }}
+        {{- with $gateway.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      serviceAccountName: {{ include "gateway.serviceAccountName" . }}
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml $gateway.podSecurityContext | nindent 8 }}
+      {{- range $key := list "imagePullSecrets" "priorityClassName" "nodeSelector" "affinity" "tolerations" "topologySpreadConstraints" }}
+      {{- with index $gateway $key }}
+      {{- toYaml (dict $key .) | nindent 6 }}
+      {{- end }}
+      {{- end }}
+      containers:
+        - name: gateway
+          image: {{ printf "%s:%s" $gateway.image.repository ($gateway.image.tag | default .Chart.AppVersion | toString) }}
+          imagePullPolicy: {{ $gateway.image.pullPolicy }}
+          ports:
+            - name: smtp
+              containerPort: 2525
+              protocol: TCP
+          env:
+            - name: BIND_ADDR
+              value: 0.0.0.0:2525
+            - name: ALLOWED_SENDERS
+              value: {{ join "," $gateway.allowedSenders | quote }}
+            - name: GOOGLE_CLIENT_ID
+              value: {{ required "gateway.google.clientId is required" $google.clientId | quote }}
+            - name: GOOGLE_CLIENT_SECRET_FILE
+              value: /etc/gmail-smtp-gateway/google/client-secret
+            - name: GOOGLE_REFRESH_TOKEN_FILE
+              value: /etc/gmail-smtp-gateway/google/refresh-token
+            {{- if $gateway.tls.secretName }}
+            - name: TLS_CERT_FILE
+              value: /etc/gmail-smtp-gateway/tls/tls.crt
+            - name: TLS_KEY_FILE
+              value: /etc/gmail-smtp-gateway/tls/tls.key
+            {{- else }}
+            - name: ALLOW_PLAINTEXT
+              value: "true"
+            {{- end }}
+            {{- /* A large integer is a float to Helm, which prints it as 5.24288e+06. */}}
+            - name: MAX_MESSAGE_SIZE
+              value: {{ $gateway.maxMessageSize | int64 | quote }}
+            - name: MAX_CONNECTIONS
+              value: {{ $gateway.maxConnections | int64 | quote }}
+            - name: LOG_FILTER
+              value: {{ $gateway.log.filter | quote }}
+            - name: LOG_FORMAT
+              value: {{ $gateway.log.format | quote }}
+            {{- if $caCerts }}
+            - name: CA_CERTS_FILE
+              value: /etc/gmail-smtp-gateway/ca-certs/ca-certificates.crt
+            {{- end }}
+            {{- with $gateway.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          livenessProbe:
+            tcpSocket:
+              port: smtp
+          readinessProbe:
+            tcpSocket:
+              port: smtp
+          resources:
+            {{- toYaml $gateway.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml $gateway.securityContext | nindent 12 }}
+          volumeMounts:
+            - name: google
+              mountPath: /etc/gmail-smtp-gateway/google
+              readOnly: true
+            {{- if $gateway.tls.secretName }}
+            - name: tls
+              mountPath: /etc/gmail-smtp-gateway/tls
+              readOnly: true
+            {{- end }}
+            {{- if $caCerts }}
+            - name: ca-certs
+              mountPath: /etc/gmail-smtp-gateway/ca-certs
+              readOnly: true
+            {{- end }}
+            {{- with $gateway.extraVolumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+      volumes:
+        - name: google
+          projected:
+            defaultMode: 0440
+            sources:
+              - secret:
+                  {{- include "gateway.credential" (dict "root" . "credential" $google.clientSecret "key" "client-secret") | nindent 18 }}
+              - secret:
+                  {{- include "gateway.credential" (dict "root" . "credential" $google.refreshToken "key" "refresh-token") | nindent 18 }}
+        {{- with $gateway.tls.secretName }}
+        - name: tls
+          secret:
+            secretName: {{ . }}
+            defaultMode: 0440
+        {{- end }}
+        {{- if $caCerts }}
+        {{- $existing := $gateway.caCerts.existing }}
+        - name: ca-certs
+          {{- if and $existing.name (eq $existing.kind "ConfigMap") }}
+          configMap:
+            name: {{ $existing.name }}
+          {{- else }}
+          secret:
+            secretName: {{ $existing.name | default (printf "%s-ca-certs" (include "gateway.fullname" .)) }}
+          {{- end }}
+            items:
+              - key: {{ ternary $existing.key "ca-certificates.crt" (not (empty $existing.name)) }}
+                path: ca-certificates.crt
+        {{- end }}
+        {{- with $gateway.extraVolumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}

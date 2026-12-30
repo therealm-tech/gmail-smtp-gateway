@@ -1,0 +1,13 @@
+gateway:
+  allowedSenders:
+    - noreply@example.com
+  google:
+    clientId: client-id
+    clientSecret:
+      existingSecret:
+        name: google
+    refreshToken:
+      existingSecret:
+        name: google
+  tls:
+    secretName: tls

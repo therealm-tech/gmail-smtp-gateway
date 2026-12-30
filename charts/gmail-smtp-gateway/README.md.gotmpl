@@ -1,0 +1,17 @@
+# {{ template "chart.name" . }}
+
+{{ template "chart.versionBadge" . }}{{ template "chart.typeBadge" . }}{{ template "chart.appVersionBadge" . }}
+
+{{ template "chart.description" . }}
+
+The [root README](https://github.com/therealm-tech/gmail-smtp-gateway#deployment) has the install command and how to
+get the credentials.
+
+## Requirements
+
+- **A Google OAuth client and a refresh token**, in Secrets you manage or in the values.
+- **A certificate** for the name clients connect to, `<name>.<namespace>.svc` for instance, in a `kubernetes.io/tls`
+  Secret.
+- **A network plugin that enforces NetworkPolicies**: they are the only thing that decides who can send.
+
+{{ template "chart.valuesSection" . }}
