@@ -1,0 +1,110 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "timezone": "Europe/Paris",
+  "dependencyDashboard": {
+    "enabled": false
+  },
+  "prHourlyLimit": 0,
+  "prConcurrentLimit": 0,
+  "rangeStrategy": "pin",
+  "semanticCommits": "disabled",
+  "addLabels": [
+    "renovate",
+    "dependencies"
+  ],
+  "vulnerabilityAlerts": {
+    "labels": [
+      "security"
+    ]
+  },
+  "group": {
+    "commitMessagePrefix": "{{{groupName}}}:",
+    "commitMessageTopic": "the group"
+  },
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": [
+      "on monday"
+    ]
+  },
+  "pre-commit": {
+    "enabled": true
+  },
+  "customManagers": [
+    {
+      "description": "Versions annotated with a `# renovate:` comment on the line above, e.g. `# renovate: datasource=github-releases depName=aquasecurity/trivy` then `TRIVY_VERSION: v0.77.0` in a workflow, or `ARG CARGO_CHEF_VERSION=0.1.79` in the Dockerfile",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/[^/]+\\.ya?ml$/",
+        "/^Dockerfile$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: versioning=(?<versioning>\\S+))?\\s+(?:ARG )?\\w+(?:=|: )(?<currentValue>\\S+)"
+      ],
+      "versioningTemplate": "{{#if versioning}}{{{versioning}}}{{else}}semver{{/if}}"
+    },
+    {
+      "description": "Runner images picked from a matrix, which the github-actions manager does not read, e.g. `runner: ubuntu-26.04-arm` in build.yaml",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/[^/]+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "runner: (?<depName>ubuntu)-(?<currentValue>\\d+\\.\\d+)(?:-arm)?\\s*\\n"
+      ],
+      "datasourceTemplate": "github-runners",
+      "versioningTemplate": "docker"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Lowercase subjects, e.g. `clap: bump to 4.6.10`",
+      "matchPackageNames": [
+        "*"
+      ],
+      "matchUpdateTypes": [
+        "major",
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "commitMessagePrefix": "{{depName}}:",
+      "commitMessageAction": "bump",
+      "commitMessageTopic": "to {{#if newValue}}{{{newValue}}}{{else}}{{{newDigestShort}}}{{/if}}",
+      "commitMessageExtra": ""
+    },
+    {
+      "description": "Every runner image moves together, whether it comes from a `runs-on` or from a matrix",
+      "matchDatasources": [
+        "github-runners"
+      ],
+      "groupName": "runners"
+    },
+    {
+      "description": "mise.toml and the workflows stay on one Trivy",
+      "matchDepNames": [
+        "trivy",
+        "aquasecurity/trivy"
+      ],
+      "groupName": "trivy"
+    },
+    {
+      "description": "The Renovate run and its config validator hook stay on one release",
+      "matchDepNames": [
+        "ghcr.io/renovatebot/renovate",
+        "renovatebot/pre-commit-hooks"
+      ],
+      "groupName": "renovate"
+    },
+    {
+      "description": "mise.toml and the Dockerfile stay on one Rust",
+      "matchDepNames": [
+        "rust"
+      ],
+      "groupName": "rust"
+    }
+  ]
+}

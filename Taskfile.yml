@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+version: "3"
+
+set:
+  - errexit
+  - nounset
+  - pipefail
+
+tasks:
+  default:
+    cmds:
+      - task --list
+    silent: true
+
+  setup:
+    desc: Install the git hooks
+    cmds:
+      - pre-commit install
+
+  lint:
+    desc: Run every pre-commit hook on the whole repository
+    cmds:
+      - pre-commit run --all-files {{.CLI_ARGS}}
+
+  test:
+    desc: Run the program and chart tests
+    cmds:
+      - cargo test --locked
+      - task: test:chart
+
+  test:chart:
+    desc: Run the chart tests
+    cmds:
+      - untt --strict {{.CLI_ARGS}} charts/gmail-smtp-gateway
+
+  coverage:
+    desc: Run the tests and measure their line and region coverage
+    cmds:
+      - cargo llvm-cov --all-targets --locked {{.CLI_ARGS}}
+      - cargo llvm-cov report --html
+
+  coverage:summary:
+    desc: Print the summary of the last coverage run
+    cmds:
+      - cargo llvm-cov report
+
+  image:
+    desc: Build the container image
+    cmds:
+      - docker build --tag gmail-smtp-gateway .
+
+  release:
+    desc: Bump, commit and tag a release, then ask before pushing
+    interactive: true
+    cmds:
+      - scripts/release.sh {{.CLI_ARGS}}

@@ -1,0 +1,12 @@
+apiVersion: v2
+name: gmail-smtp-gateway
+description: SMTP server that sends through the Gmail API with a send-only OAuth token.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/therealm-tech/gmail-smtp-gateway
+sources:
+  - https://github.com/therealm-tech/gmail-smtp-gateway
+maintainers:
+  - name: Guillaume Leroy
+    email: gleroy@therealm.tech

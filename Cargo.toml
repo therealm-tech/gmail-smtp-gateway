@@ -1,0 +1,39 @@
+[package]
+name = "gmail-smtp-gateway"
+version = "0.1.0"
+edition = "2024"
+description = "SMTP server that sends through the Gmail API with a send-only OAuth token"
+repository = "https://github.com/therealm-tech/gmail-smtp-gateway"
+publish = false
+
+[dependencies]
+base64 = "=0.23.1"
+clap = { version = "=4.6.10", features = ["derive", "env"] }
+getrandom = "=0.4.4"
+mail-parser = "=1.1.2"
+reqwest = { version = "=0.13.6", default-features = false, features = ["form", "http2", "json", "rustls"] }
+secrecy = { version = "=0.10.3", features = ["serde"] }
+serde = { version = "=1.0.230", features = ["derive"] }
+sha2 = "=0.11.3"
+subtle = "=2.6.1"
+thiserror = "=2.0.27"
+tokio = { version = "=1.55.1", features = ["fs", "io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-rustls = "=0.26.6"
+tokio-util = { version = "=0.7.20", features = ["rt"] }
+tracing = "=0.1.45"
+tracing-subscriber = { version = "=0.3.24", features = ["env-filter", "json"] }
+
+[dev-dependencies]
+mockall = "=0.15.0"
+rcgen = "=0.14.12"
+serde_json = "=1.0.157"
+tempfile = "=3.27.0"
+tokio = { version = "=1.55.1", features = ["test-util"] }
+wiremock = "=0.6.5"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }

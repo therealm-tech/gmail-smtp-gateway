@@ -1,0 +1,59 @@
+name: renovate
+
+on:
+  schedule:
+    - cron: "41 3 * * *"
+  workflow_dispatch:
+    inputs:
+      dryRun:
+        description: Log what would be done, without opening a pull request
+        type: boolean
+        default: false
+      logLevel:
+        description: Log level
+        type: choice
+        default: info
+        options:
+          - info
+          - debug
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  renovate:
+    name: renovate
+    runs-on: ubuntu-26.04
+    steps:
+      - name: check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # `mise lock` fails without uv, which resolves the dependencies of sqlfluff.
+      # The Renovate container has none, but it mounts /tmp.
+      - name: install uv where the container sees it
+        uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+        with:
+          cache: false
+          install_args: uv
+          mise_dir: /tmp/mise
+
+      - name: let the user of the container write there
+        run: chmod -R a+rwX /tmp/mise
+
+      # Not GITHUB_TOKEN: the pull requests it opens trigger no workflow.
+      - name: run renovate
+        uses: renovatebot/github-action@6207c0d561960041bfbfef7521f6603c895b286a # v48.0.4
+        with:
+          token: ${{ secrets.RENOVATE_TOKEN }}
+        env:
+          LOG_LEVEL: ${{ inputs.logLevel || 'info' }}
+          RENOVATE_ALLOWED_UNSAFE_EXECUTIONS: mise
+          RENOVATE_CUSTOM_ENV_VARIABLES: '{"MISE_DATA_DIR": "/tmp/mise"}'
+          RENOVATE_DRY_RUN: ${{ inputs.dryRun && 'full' || '' }}
+          RENOVATE_REPOSITORIES: ${{ github.repository }}
