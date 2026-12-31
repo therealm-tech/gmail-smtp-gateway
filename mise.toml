@@ -19,7 +19,7 @@ rust = { version = "1.101.0", components = [
 shellcheck = "0.12.0"
 task = "3.55.0"
 trivy = "0.77.0"
-zizmor = "1.33.1"
+zizmor = "1.34.0"
 
 [settings]
 lockfile = true
