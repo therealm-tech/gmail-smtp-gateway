@@ -1,5 +1,7 @@
 # gmail-smtp-gateway
 
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/therealm-tech/gmail-smtp-gateway/badge)](https://scorecard.dev/viewer/?uri=github.com/therealm-tech/gmail-smtp-gateway)
+
 SMTP server that sends the messages it receives through the Gmail API, with an OAuth token that can only send.
 
 ## Description

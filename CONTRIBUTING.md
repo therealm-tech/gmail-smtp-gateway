@@ -70,9 +70,15 @@ comments of [`values.yaml`](charts/gmail-smtp-gateway/values.yaml): edit those, 
 | [`coverage.yaml`](.github/workflows/coverage.yaml) | coverage report | `task coverage` |
 | [`release.yaml`](.github/workflows/release.yaml) | image published to `ghcr.io/therealm-tech` from a tag, with its provenance and its SBOM | none |
 | [`chart.yaml`](.github/workflows/chart.yaml) | chart published to `ghcr.io/therealm-tech/charts` from a tag, with its provenance | `helm package charts/gmail-smtp-gateway` |
+| [`scorecard.yaml`](.github/workflows/scorecard.yaml) | [OpenSSF Scorecard](https://scorecard.dev/), weekly and on every push to `main` | none |
 | [`renovate.yaml`](.github/workflows/renovate.yaml) | dependency updates, with the `RENOVATE_TOKEN` secret | none |
 
 `security` can fail with no change of yours, when a vulnerability is published.
+
+The findings of `security` and `scorecard`, and CodeQL's, are in the repository's code scanning alerts.
+
+[`.bestpractices.json`](.bestpractices.json) proposes the answers to the
+[OpenSSF Best Practices](https://www.bestpractices.dev/en/criteria/0) badge. A change that makes one false updates it.
 
 ## Submitting a change
 
