@@ -19,6 +19,10 @@ mise install
 task setup
 ```
 
+`task setup` installs the git hooks, and deploys the agent skills [`pollen.yaml`](pollen.yaml) declares into
+`.claude/skills/` and `.agents/skills/`. Add a skill there, never in those directories, which
+[pollen](https://github.com/groupbees/pollen) manages and git ignores.
+
 `task --list` shows the other commands. See the [README](README.md#getting-started) to run the server.
 
 ## Running the tests
