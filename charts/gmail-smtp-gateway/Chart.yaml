@@ -7,6 +7,8 @@ appVersion: "0.1.0"
 home: https://github.com/therealm-tech/gmail-smtp-gateway
 sources:
   - https://github.com/therealm-tech/gmail-smtp-gateway
+annotations:
+  artifacthub.io/license: Apache-2.0
 maintainers:
   - name: Guillaume Leroy
     email: gleroy@therealm.tech

@@ -141,9 +141,17 @@ jobs:
       - image
     runs-on: ubuntu-26.04
     permissions:
+      artifact-metadata: write
+      attestations: write
       contents: read
+      id-token: write
       packages: write
     steps:
+      - name: check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - name: download the digests
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -172,6 +180,7 @@ jobs:
             type=sha,enable=${{ inputs.version == '' }}
 
       - name: create and push the multi-arch manifest
+        id: manifest
         working-directory: ${{ runner.temp }}/digests
         run: |
           mapfile -t tag_args < <(jq -r '.tags[] | "-t", .' <<< "$DOCKER_METADATA_OUTPUT_JSON")
@@ -180,3 +189,51 @@ jobs:
             sources+=("${IMAGE}@sha256:${digest}")
           done
           docker buildx imagetools create "${tag_args[@]}" "${sources[@]}"
+          tag="$(jq -r '.tags[0]' <<< "$DOCKER_METADATA_OUTPUT_JSON")"
+          digest="$(docker buildx imagetools inspect "$tag" --format '{{json .Manifest}}' | jq -r .digest)"
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+
+      # From the lockfile: the static binary in the image does not list its crates.
+      - name: generate the SBOM
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: ${{ runner.temp }}/sbom.cdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: attest the image
+        id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.manifest.outputs.digest }}
+          push-to-registry: true
+
+      - name: attest the SBOM
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.manifest.outputs.digest }}
+          sbom-path: ${{ runner.temp }}/sbom.cdx.json
+          push-to-registry: true
+
+      - name: name the release files after the release
+        if: inputs.version != ''
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          mkdir "$RUNNER_TEMP/release"
+          cp "$BUNDLE" "$RUNNER_TEMP/release/gmail-smtp-gateway-${VERSION}.sigstore.json"
+          cp "$RUNNER_TEMP/sbom.cdx.json" "$RUNNER_TEMP/release/gmail-smtp-gateway-${VERSION}.cdx.json"
+
+      - name: upload the release files
+        if: inputs.version != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: ${{ runner.temp }}/release/*
+          if-no-files-found: error
+          retention-days: 1

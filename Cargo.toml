@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 description = "SMTP server that sends through the Gmail API with a send-only OAuth token"
 repository = "https://github.com/therealm-tech/gmail-smtp-gateway"
+license = "Apache-2.0"
 publish = false
 
 [dependencies]

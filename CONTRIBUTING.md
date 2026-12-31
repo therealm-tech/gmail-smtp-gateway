@@ -1,7 +1,8 @@
 # Contributing
 
-Bugs and ideas go in the [issue tracker](https://github.com/therealm-tech/gmail-smtp-gateway/issues). In short: run
-`task test` and `task lint`, open a pull request.
+Bugs and ideas go in the [issue tracker](https://github.com/therealm-tech/gmail-smtp-gateway/issues), and
+vulnerabilities through [SECURITY.md](SECURITY.md) instead. In short: run `task test` and `task lint`, open a pull
+request.
 
 ## Development setup
 
@@ -67,8 +68,8 @@ comments of [`values.yaml`](charts/gmail-smtp-gateway/values.yaml): edit those, 
 | [`security.yaml`](.github/workflows/security.yaml) | known vulnerabilities in the lockfile, and daily in the published image; its `filesystem` job is required | `trivy fs .` |
 | [`build.yaml`](.github/workflows/build.yaml) | image build and scan | `task image` |
 | [`coverage.yaml`](.github/workflows/coverage.yaml) | coverage report | `task coverage` |
-| [`release.yaml`](.github/workflows/release.yaml) | image published to `ghcr.io/therealm-tech` from a tag | none |
-| [`chart.yaml`](.github/workflows/chart.yaml) | chart published to `ghcr.io/therealm-tech/charts` from a tag | `helm package charts/gmail-smtp-gateway` |
+| [`release.yaml`](.github/workflows/release.yaml) | image published to `ghcr.io/therealm-tech` from a tag, with its provenance and its SBOM | none |
+| [`chart.yaml`](.github/workflows/chart.yaml) | chart published to `ghcr.io/therealm-tech/charts` from a tag, with its provenance | `helm package charts/gmail-smtp-gateway` |
 | [`renovate.yaml`](.github/workflows/renovate.yaml) | dependency updates, with the `RENOVATE_TOKEN` secret | none |
 
 `security` can fail with no change of yours, when a vulnerability is published.
